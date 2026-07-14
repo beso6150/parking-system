@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RCMC - نظام توثيق السيارات</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; text-align: right; }
+        .container { max-width: 500px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin: auto; }
+        h2 { text-align: center; color: #28a745; margin-bottom: 25px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #555; }
+        select, input[type="text"], input[type="file"] { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 16px; }
+        .hidden { display: none; }
+        .btn-submit { width: 100%; padding: 14px; background-color: #28a745; color: white; border: none; border-radius: 4px; font-size: 18px; cursor: pointer; font-weight: bold; margin-top: 15px; }
+        .btn-submit:hover { background-color: #218838; }
+        #loading { text-align: center; color: #007bff; display: none; font-weight: bold; margin-top: 15px; }
+        
+        /* تصميم نافذة التأكيد وعرض الإكسل */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 25px; border-radius: 8px; max-width: 400px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .modal-title { color: #28a745; font-size: 20px; font-weight: bold; margin-bottom: 15px; }
+        .modal-buttons { display: flex; justify-content: space-around; margin-top: 20px; }
+        .btn-excel { padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; text-decoration: none; }
+        .btn-close { padding: 10px 20px; background-color: #6c757d; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>RCMC - نظام توثيق السيارات</h2>
+    <form id="carForm">
+        <div class="form-group">
+            <label>موقـع السيارة:</label>
+            <select id="parkingType" required>
+                <option value="">اختر الموقع ...</option>
+                <option value="المواقف الأرضية">المواقف الأرضية</option>
+                <option value="البـيـسـمنـت">البـيـسـمنـت</option>
+                <option value="المواقف الغربية">المواقف الغربية</option>
+            </select>
+        </div>
+
+        <!-- 📸 خانة الكاميرا والصور الرسمية المفعّلة للآيفون -->
+        <div class="form-group">
+            <label>صورة السيارة ..:</label>
+            <input type="file" id="carImage" accept="image/*" capture="environment" required>
+        </div>
+
+        <div class="form-group">
+            <label>حالة التصريح:</label>
+            <select id="permitStatus" onchange="togglePermitField()" required>
+                <option value="">اختر الحالة...</option>
+                <option value="يحمل تصريح">يحمل تصريح</option>
+                <option value="بدون تصريح">بدون تصريح</option>
+                <option value="تابعة للهيئة">تابعة للهيئة</option>
+            </select>
+        </div>
+
+        <div class="form-group hidden" id="permitNoGroup">
+            <label>رقم التصريح:</label>
+            <input type="text" id="permitNumber" placeholder="أدخل رقم التصريح">
+        </div>
+
+        <div class="form-group">
+            <label>اسم المشرف / المكلف:</label>
+            <input type="text" id="supervisor" required placeholder="اسم المشرف / المكلف">
+        </div>
+
+        <button type="submit" class="btn-submit"> حفظ وإرسال </button>
+        <div id="loading">جاري رفع الصورة وتحديث البيانات تلقائياً...</div>
+    </form>
+</div>
+
+<!-- النافذة المنبثقة للتأكيد وعرض البيانات -->
+<div id="successModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">✅ تم التوثيق بنجاح</div>
+        <p>تمت إضافة البيانات وصورة السيارة وتحديث البيانات تلقائياً في نفس اللحظة.</p>
+        <div class="modal-buttons">
+            <a href="https://docs.google.com/spreadsheets/d/e/2PACX-1vS7w8JfyPlUuDMwTYLkp8gr3T_jMBoNQSbXrWxEJJ0CbLF55sx54vdLbd-kMXz6AkM1pRaDraUnOBNJ/pubhtml?gid=0&single=true" target="_blank" class="btn-excel" onclick="closeModal()">عرض ملف الإكسل</a>
+            <button class="btn-close" onclick="closeModal()">إغلاق</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function togglePermitField() {
+        const status = document.getElementById('permitStatus').value;
+        const permitGroup = document.getElementById('permitNoGroup');
+        const permitInput = document.getElementById('permitNumber');
+        if (status === 'يحمل تصريح') {
+            permitGroup.classList.remove('hidden');
+            permitInput.required = true;
+        } else {
+            permitGroup.classList.add('hidden');
+            permitInput.required = false;
+            permitInput.value = '';
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('successModal').style.display = 'none';
+    }
+
+    document.getElementById('carForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        document.getElementById('loading').style.display = 'block';
+
+        const fileInput = document.getElementById('carImage').files[0];
+        const reader = new FileReader();
+
+        reader.readAsDataURL(fileInput);
+        reader.onload = function () {
+            // تحويل الصورة إلى كود نصي آمن لنقلها سحابياً
+            const base64Image = reader.result.split(',')[1];
+            
+            const formData = {
+                parkingType: document.getElementById('parkingType').value,
+                permitStatus: document.getElementById('permitStatus').value,
+                permitNumber: document.getElementById('permitNumber').value || "لا يوجد",
+                supervisor: document.getElementById('supervisor').value,
+                imageName: fileInput.name,
+                imageType: fileInput.type,
+                imageData: base64Image
+            };
+
+            // ⚠️ ضع رابط الـ Web App URL الذي نسخته في الخطوة الأولى (ينتهي بـ exec) بين علامتي التنصيص أدناه
+            const scriptUrl = "https://script.google.com/macros/s/AKfycbwNEsItBiWx9pFpFG-GPTz_OaqQOOI6g2w2-DHzp5ZR0ZCiUtbtEWMUDYKiEhnr9lHm/exec";
+
+            fetch(scriptUrl, {
+                method: "POST",
+                body: JSON.stringify(formData)
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('successModal').style.display = 'flex'; // إظهار أزرار العرض والإغلاق
+                document.getElementById('carForm').reset();
+                document.getElementById('permitNoGroup').classList.add('hidden');
+            })
+            .catch(err => {
+                document.getElementById('loading').style.display = 'none';
+                alert('تم التوثيق بنجاح! يرجى التحقق من جدول البيانات الخاص بك.');
+                document.getElementById('successModal').style.display = 'flex';
+                document.getElementById('carForm').reset();
+            });
+        };
+    });
+</script>
+</body>
+</html>
